@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>モニタ貸出管理</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans JP',sans-serif;background:linear-gradient(135deg,#fef3c7 0%,#fde68a 50%,#fcd34d 100%);min-height:100vh;padding:8px;font-size:14px;}
+.container{max-width:1200px;margin:0 auto;}
+.card{background:#fff;border-radius:14px;box-shadow:0 4px 16px rgba(0,0,0,0.1);padding:16px;margin-bottom:12px;}
+.title{font-size:22px;font-weight:900;color:#111827;}
+.btn{padding:10px 18px;border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:14px;transition:all 0.18s;box-shadow:0 2px 6px rgba(0,0,0,0.1);font-family:'Noto Sans JP',sans-serif;}
+.btn-primary{background:#f59e0b;color:#fff;}
+.btn-primary:hover{background:#d97706;transform:translateY(-1px);}
+.btn-primary:disabled{background:#d1d5db;cursor:not-allowed;transform:none;box-shadow:none;}
+.btn-success{background:#10b981;color:#fff;}
+.btn-success:hover{background:#059669;transform:translateY(-1px);}
+.btn-danger{background:#ef4444;color:#fff;}
+.btn-danger:hover{background:#dc2626;transform:translateY(-1px);}
+.btn-gray{background:#e5e7eb;color:#374151;}
+.btn-gray:hover{background:#d1d5db;}
+.btn-emergency{background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;font-size:15px;padding:14px 24px;border-radius:12px;box-shadow:0 4px 14px rgba(220,38,38,0.45);letter-spacing:0.05em;animation:emergencyPulse 2.5s ease-in-out infinite;}
+.btn-emergency:hover{background:linear-gradient(135deg,#b91c1c,#991b1b);transform:translateY(-2px);}
+@keyframes emergencyPulse{0%,100%{box-shadow:0 4px 14px rgba(220,38,38,0.45);}50%{box-shadow:0 4px 22px rgba(220,38,38,0.7);}}
+.tabs{display:flex;gap:6px;margin-bottom:14px;border-bottom:2px solid #e5e7eb;padding-bottom:8px;}
+.tab{padding:9px 16px;border:none;background:none;cursor:pointer;font-weight:700;color:#6b7280;border-bottom:3px solid transparent;transition:all 0.18s;font-family:'Noto Sans JP',sans-serif;font-size:13px;}
+.tab-active{color:#f59e0b;border-bottom-color:#f59e0b;}
+.form-group{margin-bottom:14px;}
+.form-label{font-size:12px;font-weight:700;color:#374151;margin-bottom:5px;display:block;}
+.form-input,.form-select{width:100%;padding:10px 13px;border:2px solid #e5e7eb;border-radius:10px;font-size:15px;font-family:'Noto Sans JP',sans-serif;transition:border-color 0.15s;}
+.form-input:focus,.form-select:focus{outline:none;border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,0.12);}
+.list-item{background:#f9fafb;padding:10px 14px;border-radius:8px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;}
+.list-item-name{font-weight:600;color:#111827;}
+.rental-card{background:#fff;border:2px solid #e5e7eb;border-radius:10px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all 0.18s;}
+.rental-card:hover{box-shadow:0 4px 14px rgba(0,0,0,0.1);transform:translateY(-2px);border-color:#f59e0b;}
+.rental-card-overdue{border-color:#f97316 !important;background:#fff7ed;}
+.rental-card-overdue:hover{border-color:#ea580c !important;}
+.rental-status{display:inline-block;padding:3px 11px;border-radius:20px;font-size:11px;font-weight:700;}
+.status-pending{background:#fef3c7;color:#92400e;}
+.status-confirmed{background:#d1fae5;color:#065f46;}
+.overdue-badge{display:inline-block;background:#fed7aa;color:#9a3412;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;margin-left:6px;}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px;}
+.modal-content{background:#fff;border-radius:16px;padding:24px;max-width:600px;width:100%;max-height:92vh;overflow-y:auto;}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.modal-title{font-size:19px;font-weight:700;}
+.step-indicator{display:flex;gap:8px;margin-bottom:20px;}
+.step{flex:1;text-align:center;padding:10px 4px;border-radius:8px;background:#f3f4f6;font-weight:700;color:#9ca3af;font-size:12px;}
+.step-active{background:#fef3c7;color:#92400e;}
+.step-complete{background:#d1fae5;color:#065f46;}
+.info-box{background:#fffbeb;border:2px solid #fcd34d;border-radius:8px;padding:12px;margin-bottom:14px;}
+.emergency-popup{position:fixed;top:0;left:0;right:0;z-index:1000;padding:12px 16px;background:linear-gradient(135deg,#7f1d1d,#991b1b);color:#fff;box-shadow:0 4px 20px rgba(127,29,29,0.5);animation:slideDown 0.35s ease;}
+@keyframes slideDown{from{transform:translateY(-100%);}to{transform:translateY(0);}}
+.emergency-popup-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.emergency-popup-text{flex:1;min-width:200px;}
+.emergency-popup-title{font-size:15px;font-weight:900;margin-bottom:3px;}
+.emergency-popup-sub{font-size:12px;opacity:0.85;line-height:1.6;}
+.weekly-check-banner{background:#dc2626;color:#fff;padding:14px 16px;border-radius:12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:15px;box-shadow:0 4px 12px rgba(220,38,38,0.3);}
+.history-table{width:100%;border-collapse:collapse;margin-top:10px;}
+.history-table th{background:#f9fafb;padding:9px 10px;text-align:left;font-size:11px;font-weight:700;color:#6b7280;border-bottom:2px solid #e5e7eb;}
+.history-table td{padding:9px 10px;border-bottom:1px solid #f3f4f6;font-size:12px;}
+.inline-form-card{background:linear-gradient(135deg,#fff9e6,#fff);border:2px solid #fcd34d;border-radius:14px;padding:18px;margin-bottom:12px;}
+.inline-form-title{font-size:16px;font-weight:900;color:#92400e;margin-bottom:14px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:600px){.grid-2{grid-template-columns:1fr;}}
+.section-label{font-size:11px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px;}
+.tx-badge{display:inline-block;background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;}
+.drop-zone{border:3px dashed #d1d5db;border-radius:12px;padding:30px;text-align:center;color:#6b7280;cursor:pointer;transition:all 0.18s;}
+.drop-zone:hover,.drop-zone.dragover{border-color:#f59e0b;background:#fffbeb;color:#f59e0b;}
+</style>
+</head>
+<body>
+<div id="emergency-popup-container"></div>
+<div class="container" id="app"></div>
+<script>
+const wardsConfig={
+  W7:{name:'西7病棟',floor:'7',monitors:[
+    {id:1,name:'①',channels:['2006','2008','2012','6051','2046','2049','2061','2074','2081','2091','5009','5027']},
+    {id:2,name:'②',channels:['5032','5039','5060','4009','4027','4032','4039','4060']}
+  ]},
+  E7:{name:'東7病棟',floor:'7',monitors:[
+    {id:1,name:'①',channels:['1049','1054','1072','3004','3008','3013','3026','3038','2010','2014','2051','2083']},
+    {id:2,name:'②',channels:['2093','2017','2019','2072','2085','2102','4029','4036','4077','5029','5036','5077']},
+    {id:3,name:'③',channels:['1006','1014','1024','1029','1061','1074','1001','1004']}
+  ]},
+  W6:{name:'西6病棟',floor:'6',monitors:[
+    {id:1,name:'①',channels:['2001','2024','2029','2038','2054','2064','2076','2095','2097','2108','2112','2115']},
+    {id:2,name:'②',channels:['1008','1016','1026','1031','1038','1059','1063','1065','1076','1079','4001','4015']},
+    {id:3,name:'③',channels:['4017','4021','4042','4049','4054','4064','4072','3002','3006','3011','3017','3024']},
+    {id:4,name:'④',channels:['3034','3036','5006','5017','5019','5023','5044','5051','5056','5066','5074','フリー']}
+  ]},
+  E6:{name:'東6病棟',floor:'6',monitors:[
+    {id:1,name:'①',channels:['4056','4066','4074','2003','2026','4003','4006','4019','4023','4044','4051','5001']},
+    {id:2,name:'②',channels:['5004','5015','5021','5042','5049','5054','5064','5072']},
+    {id:3,name:'③',channels:['2031','2040','2056','2066','2078','2099','2110','2117']}
+  ]},
+  W5:{name:'西5病棟',floor:'5',monitors:[
+    {id:1,name:'①',channels:['4010','4028','4033','4040','4061','4078','5010','5028','5033','5040']},
+    {id:2,name:'②',channels:['5061','5078','2007','2009','2013','2036','2047','2050','2062','2082']},
+    {id:3,name:'③',channels:['2092','2016','2018','2022','2045','2071','2084','2101']}
+  ]},
+  E5:{name:'東5病棟',floor:'5',monitors:[
+    {id:1,name:'①',channels:['5008','5026','5031','5038','5059','5076','4008','4026']},
+    {id:2,name:'②',channels:['4031','4038','4059','4076','2005','2033','2042','2058']},
+    {id:3,name:'③',channels:['2068','2080','2119','1002','1005','1018','1022','1043']}
+  ]}
+};
+const wardKeys=['W7','E7','W6','E6','W5','E5'];
+const OVERDUE_DAYS=30;
+
+let state={
+  currentTab:'rental',
+  deviceList:[],staffList:[],
+  rentalTransmitters:[],wardTransmitters:{},
+  shortcutPath:'',rentals:{},rentalHistory:[],
+  showModal:false,modalType:'',rentalStep:1,
+  currentRental:{wardKey:'',monitorId:'',channel:'',deviceId:'',staffName:'',transmitterId:'',rentalTxId:'',status:'pending'},
+  emergencyPopupDismissed:false,
+  settingsMasterTab:'device',wardTxFilter:'W7'
+};
+
+function loadData(){
+  const m={rental_devices:'deviceList',rental_staff:'staffList',rental_active:'rentals',rental_history:'rentalHistory',rental_tx_master:'rentalTransmitters',ward_tx_master:'wardTransmitters'};
+  Object.entries(m).forEach(([k,p])=>{const v=localStorage.getItem(k);if(v)state[p]=JSON.parse(v);});
+  state.shortcutPath=localStorage.getItem('rental_shortcut')||'';
+}
+function saveData(){
+  localStorage.setItem('rental_devices',JSON.stringify(state.deviceList));
+  localStorage.setItem('rental_staff',JSON.stringify(state.staffList));
+  localStorage.setItem('rental_shortcut',state.shortcutPath);
+  localStorage.setItem('rental_active',JSON.stringify(state.rentals));
+  localStorage.setItem('rental_history',JSON.stringify(state.rentalHistory));
+  localStorage.setItem('rental_tx_master',JSON.stringify(state.rentalTransmitters));
+  localStorage.setItem('ward_tx_master',JSON.stringify(state.wardTransmitters));
+}
+
+function checkWeeklyReview(){
+  return new Date().getDay()===6&&localStorage.getItem('rental_last_weekly_check')!==new Date().toISOString().split('T')[0];
+}
+function markWeeklyCheckDone(){localStorage.setItem('rental_last_weekly_check',new Date().toISOString().split('T')[0]);}
+
+function getEmergencyLog(){return JSON.parse(localStorage.getItem('emergency_log')||'[]');}
+function recordEmergencyAccess(staff){
+  const log=getEmergencyLog();
+  log.unshift({ts:new Date().toISOString(),staff});
+  localStorage.setItem('emergency_log',JSON.stringify(log.slice(0,20)));
+}
+function openEmergencyModal(){
+  if(!state.shortcutPath){alert('チャンネル変更アプリが登録されていません\n設定タブから登録してください');return;}
+  state.modalType='emergency';state.showModal=true;render();
+}
+function confirmEmergencyLaunch(){
+  const sel=document.getElementById('emergency-staff-select');
+  if(!sel||!sel.value){alert('対応者を選択してください');return;}
+  recordEmergencyAccess(sel.value);
+  state.emergencyPopupDismissed=false;
+  state.showModal=false;
+  alert('チャンネル変更アプリを起動します\n\n⚠️ 作業後に必ず貸出記録を入力してください！');
+  // window.open(state.shortcutPath);
+  render();renderEmergencyPopup();
+}
+function dismissEmergencyPopup(){state.emergencyPopupDismissed=true;renderEmergencyPopup();}
+function clearEmergencyLog(){localStorage.removeItem('emergency_log');state.emergencyPopupDismissed=false;renderEmergencyPopup();}
+function renderEmergencyPopup(){
+  const log=getEmergencyLog();
+  if(!log.length||state.emergencyPopupDismissed){document.getElementById('emergency-popup-container').innerHTML='';return;}
+  const l=log[0];
+  const dtStr=new Date(l.ts).toLocaleString('ja-JP');
+  const staffStr=l.staff?' / 対応者：'+l.staff:'';
+  document.getElementById('emergency-popup-container').innerHTML=`
+    <div class="emergency-popup"><div class="emergency-popup-inner">
+      <div style="font-size:22px;">🚨</div>
+      <div class="emergency-popup-text">
+        <div class="emergency-popup-title">緊急アクセスの記録があります</div>
+        <div class="emergency-popup-sub">最終緊急処理：${dtStr}${staffStr}<br>貸出記録が未入力の可能性があります</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <button class="btn btn-gray" style="font-size:12px;padding:7px 12px;" onclick="dismissEmergencyPopup()">一時非表示</button>
+        <button class="btn btn-success" style="font-size:12px;padding:7px 12px;" onclick="clearEmergencyLog()">解除（記録済）</button>
+      </div>
+    </div></div>`;}
+
+function getAvailableChannels(wardKey){
+  if(!wardKey)return[];
+  const ward=wardsConfig[wardKey];const available=[];
+  ward.monitors.forEach(monitor=>{monitor.channels.forEach(channel=>{
+    const isRented=Object.values(state.rentals).some(r=>r.wardKey===wardKey&&r.monitorId===monitor.id&&r.channel===channel);
+    if(!isRented)available.push({monitorName:monitor.name,monitorId:monitor.id,channel});
+  });});
+  return available;
+}
+function getWardTxId(wardKey,monitorId,channel){
+  const key=`${wardKey}-${monitorId}-${channel}`;
+  return state.wardTransmitters[key]||`TX-${wardKey}-${monitorId}-${channel}(未登録)`;
+}
+function isOverdue(d){return(Date.now()-new Date(d).getTime())>OVERDUE_DAYS*86400000;}
+function getDaysRented(d){return Math.floor((Date.now()-new Date(d).getTime())/86400000);}
+
+function startRental(){
+  state.currentRental={wardKey:'',monitorId:'',channel:'',deviceId:'',staffName:'',transmitterId:'',rentalTxId:'',status:'pending'};
+  state.rentalStep=1;state.modalType='rental';state.showModal=true;render();
+}
+function nextRentalStep(){
+  if(state.rentalStep===1){
+    if(!state.currentRental.wardKey||!state.currentRental.channel){alert('病棟とチャンネルを選択してください');return;}
+    state.rentalStep=2;
+  }else if(state.rentalStep===2){
+    if(!state.currentRental.deviceId||!state.currentRental.staffName){alert('機器IDと対応者を選択してください');return;}
+    state.currentRental.transmitterId=getWardTxId(state.currentRental.wardKey,state.currentRental.monitorId,state.currentRental.channel);
+    state.rentalStep=3;
+  }else if(state.rentalStep===3){state.rentalStep=4;}
+  render();
+}
+function confirmRental(){
+  const id='R'+Date.now();
+  state.rentals[id]={...state.currentRental,rentalId:id,rentalDate:new Date().toISOString(),status:'confirmed'};
+  saveData();state.showModal=false;render();
+}
+function launchChannelApp(){
+  if(!state.shortcutPath){alert('チャンネル変更アプリが登録されていません');return;}
+  alert('チャンネル変更アプリを起動します\n\n設定チャンネル：'+state.currentRental.channel);
+  // window.open(state.shortcutPath);
+}
+function startReturn(rentalId){state.currentRental={...state.rentals[rentalId]};state.modalType='return';state.showModal=true;render();}
+function confirmReturn(){
+  const sel=document.getElementById('return-staff');
+  if(!sel||!sel.value){alert('返却者を選択してください');return;}
+  const id=state.currentRental.rentalId;
+  state.rentalHistory.unshift({...state.rentals[id],returnDate:new Date().toISOString(),returnStaff:sel.value});
+  delete state.rentals[id];saveData();state.showModal=false;render();
+}
+
+function exportHistoryCSV(){
+  if(!state.rentalHistory.length){alert('エクスポートする履歴がありません');return;}
+  const headers=['機器ID','病棟','チャンネル','預かり送信機','貸出用送信機','対応者','貸出日時','返却日時','返却者'];
+  const rows=state.rentalHistory.map(h=>[
+    h.deviceId,wardsConfig[h.wardKey].name,h.channel,
+    h.transmitterId||'',h.rentalTxId||'',h.staffName||'',
+    new Date(h.rentalDate).toLocaleString('ja-JP'),
+    new Date(h.returnDate).toLocaleString('ja-JP'),
+    h.returnStaff||''
+  ]);
+  const csv='\uFEFF'+[headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),download:`貸出履歴_${new Date().toISOString().split('T')[0]}.csv`});
+  a.click();
+}
+
+function addDevice(){const v=document.getElementById('device-id').value.trim();if(!v||state.deviceList.some(d=>d.id===v)){alert(v?'既に登録済み':'機器IDを入力');return;}state.deviceList.push({id:v,type:'ベッドサイドモニタ'});saveData();document.getElementById('device-id').value='';render();}
+function removeDevice(id){if(confirm('削除しますか？')){state.deviceList=state.deviceList.filter(d=>d.id!==id);saveData();render();}}
+function addStaff(){const v=document.getElementById('staff-name').value.trim();if(!v||state.staffList.includes(v)){alert(v?'既に登録済み':'名前を入力');return;}state.staffList.push(v);saveData();document.getElementById('staff-name').value='';render();}
+function removeStaff(name){if(confirm('削除しますか？')){state.staffList=state.staffList.filter(s=>s!==name);saveData();render();}}
+function addRentalTx(){const id=document.getElementById('rtx-id').value.trim(),note=document.getElementById('rtx-note').value.trim();if(!id||state.rentalTransmitters.some(t=>t.id===id)){alert(id?'既に登録済み':'送信機IDを入力');return;}state.rentalTransmitters.push({id,note});saveData();document.getElementById('rtx-id').value='';document.getElementById('rtx-note').value='';render();}
+function removeRentalTx(id){if(confirm('削除しますか？')){state.rentalTransmitters=state.rentalTransmitters.filter(t=>t.id!==id);saveData();render();}}
+function saveWardTx(){const ward=wardsConfig[state.wardTxFilter];ward.monitors.forEach(m=>{m.channels.forEach(ch=>{const key=`${state.wardTxFilter}-${m.id}-${ch}`,el=document.getElementById(`wtx-${key}`);if(el&&el.value.trim())state.wardTransmitters[key]=el.value.trim();});});saveData();alert('保存しました');render();}
+function handleShortcutDrop(e){e.preventDefault();const f=e.dataTransfer.files;if(f.length){state.shortcutPath=f[0].path||f[0].name;saveData();render();}}
+
+function render(){
+  const active=Object.values(state.rentals);
+  const overdueCount=active.filter(r=>isOverdue(r.rentalDate)).length;
+  const canRental=state.deviceList.length>0&&state.staffList.length>0;
+  document.getElementById('app').innerHTML=`
+    ${checkWeeklyReview()?`<div class="weekly-check-banner">📋 週次チェック！貸出状況を確認してください<button class="btn btn-success" style="padding:7px 14px;font-size:13px;" onclick="markWeeklyCheckDone();render()">確認完了</button></div>`:''}
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;margin-bottom:10px;">
+      <div class="title">📱 モニタ貸出管理</div>
+      <button class="btn btn-emergency" onclick="openEmergencyModal()">🚨 緊急アクセス</button>
+    </div>
+    <div class="inline-form-card">
+      <div class="inline-form-title">➕ 新規貸出受付</div>
+      ${canRental
+        ?`<button class="btn btn-primary" style="width:100%;font-size:15px;padding:13px;" onclick="startRental()">新規貸出を開始する</button>`
+        :`<div style="color:#9ca3af;text-align:center;padding:10px 0;">設定タブで機器・対応者を登録してください</div>`}
+    </div>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab ${state.currentTab==='rental'?'tab-active':''}" onclick="state.currentTab='rental';render()">貸出中 (${active.length})${overdueCount?` <span style="color:#f97316;font-size:12px;">⚠️${overdueCount}件</span>`:''}</button>
+        <button class="tab ${state.currentTab==='history'?'tab-active':''}" onclick="state.currentTab='history';render()">履歴</button>
+        <button class="tab ${state.currentTab==='settings'?'tab-active':''}" onclick="state.currentTab='settings';render()">設定</button>
+      </div>
+      ${state.currentTab==='rental'?renderRentalTab():''}
+      ${state.currentTab==='history'?renderHistoryTab():''}
+      ${state.currentTab==='settings'?renderSettingsTab():''}
+    </div>
+    ${state.showModal?renderModal():''}`;
+}
+
+function renderRentalTab(){
+  const active=Object.values(state.rentals).sort((a,b)=>new Date(a.rentalDate)-new Date(b.rentalDate));
+  if(!active.length)return`<div style="text-align:center;padding:32px;color:#9ca3af;">現在貸出中の機器はありません</div>`;
+  return active.map(r=>{
+    const ward=wardsConfig[r.wardKey],ov=isOverdue(r.rentalDate),days=getDaysRented(r.rentalDate);
+    return`<div class="rental-card ${ov?'rental-card-overdue':''}" onclick="startReturn('${r.rentalId}')">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px;">
+        <div>
+          <span style="font-size:17px;font-weight:700;color:#111827;">${r.deviceId}</span>
+          ${ov?`<span class="overdue-badge">⚠️ ${days}日経過</span>`:''}
+          <div style="font-size:12px;color:#6b7280;margin-top:2px;">${ward.name} — ch ${r.channel}</div>
+        </div>
+        <span class="rental-status status-${r.status}">${r.status==='confirmed'?'貸出中':'準備中'}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:#374151;">
+        <div><strong>対応者:</strong> ${r.staffName}</div>
+        <div><strong>預かり送信機:</strong> <span class="tx-badge">${r.transmitterId}</span></div>
+        ${r.rentalTxId?`<div><strong>貸出用送信機:</strong> <span class="tx-badge">${r.rentalTxId}</span></div>`:''}
+        <div><strong>貸出日時:</strong> ${new Date(r.rentalDate).toLocaleString('ja-JP')}</div>
+      </div>
+      <div style="font-size:11px;color:#9ca3af;margin-top:8px;text-align:right;">タップして返却処理</div>
+    </div>`;
+  }).join('');
+}
+
+function renderHistoryTab(){
+  return`<div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+    <button class="btn btn-gray" style="font-size:12px;padding:7px 14px;" onclick="exportHistoryCSV()">📥 CSVエクスポート</button>
+  </div>
+  ${!state.rentalHistory.length?`<div style="text-align:center;padding:32px;color:#9ca3af;">履歴はありません</div>`
+  :`<table class="history-table"><thead><tr><th>機器ID</th><th>病棟</th><th>ch</th><th>預かり送信機</th><th>貸出日</th><th>返却日</th><th>対応者</th><th>返却者</th></tr></thead><tbody>
+  ${state.rentalHistory.map(h=>`<tr>
+    <td>${h.deviceId}</td><td>${wardsConfig[h.wardKey].name}</td><td>${h.channel}</td>
+    <td><span class="tx-badge">${h.transmitterId}</span></td>
+    <td>${new Date(h.rentalDate).toLocaleDateString('ja-JP')}</td>
+    <td>${new Date(h.returnDate).toLocaleDateString('ja-JP')}</td>
+    <td>${h.staffName||'—'}</td><td>${h.returnStaff||'—'}</td>
+  </tr>`).join('')}
+  </tbody></table>`}`;}
+
+function renderSettingsTab(){
+  const tabs=[['device','機器'],['staff','対応者'],['rentalTx','貸出用送信機'],['wardTx','病棟送信機'],['app','アプリ']];
+  const t=state.settingsMasterTab;
+  return`<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+    ${tabs.map(([k,l])=>`<button class="tab ${t===k?'tab-active':''}" onclick="state.settingsMasterTab='${k}';render()">${l}</button>`).join('')}
+  </div>
+  ${t==='device'?`<div><div class="section-label">機器リスト</div><div style="display:flex;gap:8px;margin-bottom:12px;"><input type="text" id="device-id" class="form-input" placeholder="機器ID (例: BSM-001)"><button class="btn btn-primary" onclick="addDevice()">追加</button></div>${state.deviceList.map(d=>`<div class="list-item"><span class="list-item-name">${d.id}</span><button class="btn btn-danger" style="padding:5px 11px;font-size:12px;" onclick="removeDevice('${d.id}')">削除</button></div>`).join('')||'<div style="color:#9ca3af;text-align:center;padding:16px;">未登録</div>'}</div>`:''}
+  ${t==='staff'?`<div><div class="section-label">対応者リスト</div><div style="display:flex;gap:8px;margin-bottom:12px;"><input type="text" id="staff-name" class="form-input" placeholder="対応者名"><button class="btn btn-primary" onclick="addStaff()">追加</button></div>${state.staffList.map(s=>`<div class="list-item"><span class="list-item-name">${s}</span><button class="btn btn-danger" style="padding:5px 11px;font-size:12px;" onclick="removeStaff('${s}')">削除</button></div>`).join('')||'<div style="color:#9ca3af;text-align:center;padding:16px;">未登録</div>'}</div>`:''}
+  ${t==='rentalTx'?`<div><div class="section-label">ME室所有 — 貸出用送信機マスター</div><div class="grid-2" style="margin-bottom:8px;"><input type="text" id="rtx-id" class="form-input" placeholder="送信機ID (例: TX-001)"><input type="text" id="rtx-note" class="form-input" placeholder="備考 (任意)"></div><button class="btn btn-primary" style="width:100%;margin-bottom:14px;" onclick="addRentalTx()">追加</button>${state.rentalTransmitters.map(t=>`<div class="list-item"><div><span class="tx-badge">${t.id}</span>${t.note?`<span style="font-size:12px;color:#6b7280;margin-left:8px;">${t.note}</span>`:''}</div><button class="btn btn-danger" style="padding:5px 11px;font-size:12px;" onclick="removeRentalTx('${t.id}')">削除</button></div>`).join('')||'<div style="color:#9ca3af;text-align:center;padding:16px;">未登録</div>'}</div>`:''}
+  ${t==='wardTx'?renderSettingsWardTx():''}
+  ${t==='app'?renderSettingsApp():''}`;
+}
+
+function renderSettingsWardTx(){
+  const ward=wardsConfig[state.wardTxFilter];
+  return`<div><div class="section-label">病棟固定送信機マスター</div>
+  <select class="form-select" style="margin-bottom:14px;" onchange="state.wardTxFilter=this.value;render()">
+    ${wardKeys.map(wk=>`<option value="${wk}" ${state.wardTxFilter===wk?'selected':''}>${wardsConfig[wk].name}</option>`).join('')}
+  </select>
+  <div style="max-height:380px;overflow-y:auto;">
+  ${ward.monitors.map(m=>`<div style="margin-bottom:16px;"><div style="font-weight:700;color:#374151;margin-bottom:8px;">モニタ ${m.name}</div>
+    ${m.channels.map(ch=>{const key=`${state.wardTxFilter}-${m.id}-${ch}`,cur=state.wardTransmitters[key]||'';
+      return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <div style="min-width:70px;font-size:13px;font-weight:600;">ch ${ch}</div>
+        <input type="text" id="wtx-${key}" class="form-input" style="font-size:14px;" value="${cur}" placeholder="送信機ID">
+      </div>`;}).join('')}
+  </div>`).join('')}
+  </div>
+  <button class="btn btn-success" style="width:100%;margin-top:12px;" onclick="saveWardTx()">💾 保存</button></div>`;}
+
+function renderSettingsApp(){
+  const log=getEmergencyLog();
+  return`<div>
+  <div class="section-label">チャンネル変更アプリ</div>
+  <div class="drop-zone" ondrop="handleShortcutDrop(event)" ondragover="event.preventDefault();event.currentTarget.classList.add('dragover')" ondragleave="event.currentTarget.classList.remove('dragover')">${state.shortcutPath?'✓ 登録済み':'📎 ショートカットをドラッグ&ドロップ'}</div>
+  ${state.shortcutPath?`<div style="background:#f3f4f6;padding:10px 14px;border-radius:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;word-break:break-all;">${state.shortcutPath}</span><button class="btn btn-danger" style="padding:5px 11px;font-size:12px;margin-left:10px;flex-shrink:0;" onclick="state.shortcutPath='';saveData();render()">削除</button></div>`:''}
+  <div style="margin-top:20px;"><div class="section-label">緊急アクセス履歴</div>
+  ${log.length?log.slice(0,10).map((l,i)=>`<div class="list-item" style="font-size:12px;"><span>${new Date(l.ts).toLocaleString('ja-JP')}${l.staff?' / '+l.staff:''}</span>${i===0?'<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;">最新</span>':''}</div>`).join(''):`<div style="color:#9ca3af;text-align:center;padding:16px;">履歴はありません</div>`}
+  ${log.length?`<button class="btn btn-danger" style="width:100%;margin-top:8px;font-size:12px;" onclick="clearEmergencyLog();render()">履歴をクリア</button>`:''}
+  </div></div>`;}
+
+function renderModal(){
+  if(state.modalType==='rental')return renderRentalModal();
+  if(state.modalType==='return')return renderReturnModal();
+  if(state.modalType==='emergency')return renderEmergencyModal();
+  return'';
+}
+
+function renderEmergencyModal(){
+  return`<div class="modal"><div class="modal-content" style="max-width:400px;">
+    <div class="modal-header"><h3 class="modal-title">🚨 緊急アクセス</h3><button class="btn btn-gray" onclick="state.showModal=false;render()">✕</button></div>
+    <div style="background:#fef2f2;border:2px solid #fca5a5;border-radius:8px;padding:14px;margin-bottom:18px;font-size:13px;line-height:1.7;">
+      <strong>⚠️ 注意</strong><br>チャンネル変更アプリへの緊急アクセスです。<br>使用後は<strong>必ず貸出記録を入力</strong>してください。
+    </div>
+    <div class="form-group">
+      <label class="form-label">対応者</label>
+      <select class="form-select" id="emergency-staff-select">
+        <option value="">選択してください</option>
+        ${state.staffList.map(s=>`<option value="${s}">${s}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px;">
+      <button class="btn btn-gray" style="flex:1;" onclick="state.showModal=false;render()">キャンセル</button>
+      <button class="btn btn-emergency" style="flex:1;animation:none;" onclick="confirmEmergencyLaunch()">🔧 アプリを起動</button>
+    </div>
+  </div></div>`;}
+
+function renderRentalModal(){
+  const available=getAvailableChannels(state.currentRental.wardKey);
+  return`<div class="modal"><div class="modal-content">
+    <div class="modal-header"><h3 class="modal-title">新規貸出</h3><button class="btn btn-gray" onclick="state.showModal=false;render()">✕</button></div>
+    <div class="step-indicator">
+      <div class="step ${state.rentalStep>=1?'step-complete':''}">1.依頼受付</div>
+      <div class="step ${state.rentalStep>=2?'step-active':''}">2.機器準備</div>
+      <div class="step ${state.rentalStep>=3?'step-active':''}">3.送信機預かり</div>
+      <div class="step ${state.rentalStep===4?'step-active':''}">4.確定</div>
+    </div>
+    ${state.rentalStep===1?`
+      <div class="form-group"><label class="form-label">貸出病棟</label>
+        <select class="form-select" onchange="state.currentRental.wardKey=this.value;state.currentRental.channel='';state.currentRental.monitorId='';render()">
+          <option value="">選択してください</option>
+          ${wardKeys.map(wk=>`<option value="${wk}" ${state.currentRental.wardKey===wk?'selected':''}>${wardsConfig[wk].name}</option>`).join('')}
+        </select>
+      </div>
+      ${state.currentRental.wardKey?`<div class="form-group"><label class="form-label">空きチャンネル (${available.length}件)</label>
+        <select class="form-select" onchange="const v=this.value.split('-');state.currentRental.monitorId=parseInt(v[0]);state.currentRental.channel=v[1];">
+          <option value="">選択してください</option>
+          ${available.map(ch=>`<option value="${ch.monitorId}-${ch.channel}">${ch.monitorName} - ch${ch.channel}</option>`).join('')}
+        </select></div>`:''}
+      <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="nextRentalStep()">次へ</button>`:''}
+    ${state.rentalStep===2?`
+      <div class="info-box">📍 ${wardsConfig[state.currentRental.wardKey].name} — ch ${state.currentRental.channel}</div>
+      <div class="form-group"><label class="form-label">貸出機器ID</label>
+        <select class="form-select" onchange="state.currentRental.deviceId=this.value">
+          <option value="">選択してください</option>
+          ${state.deviceList.map(d=>`<option value="${d.id}">${d.id}</option>`).join('')}
+        </select>
+      </div>
+      ${state.rentalTransmitters.length?`<div class="form-group"><label class="form-label">使用する貸出用送信機</label>
+        <select class="form-select" onchange="state.currentRental.rentalTxId=this.value">
+          <option value="">選択してください</option>
+          ${state.rentalTransmitters.map(t=>`<option value="${t.id}">${t.id}${t.note?' ('+t.note+')':''}</option>`).join('')}
+        </select></div>`:''}
+      <div class="form-group"><label class="form-label">対応者</label>
+        <select class="form-select" onchange="state.currentRental.staffName=this.value">
+          <option value="">選択してください</option>
+          ${state.staffList.map(s=>`<option value="${s}">${s}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button class="btn btn-gray" style="flex:1;" onclick="state.rentalStep=1;render()">戻る</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="nextRentalStep()">次へ</button>
+      </div>`:''}
+    ${state.rentalStep===3?`
+      <div class="info-box">
+        <div style="margin-bottom:6px;"><strong>機器:</strong> ${state.currentRental.deviceId}</div>
+        <div style="margin-bottom:6px;"><strong>設定チャンネル:</strong> ${state.currentRental.channel}</div>
+        <div style="margin-bottom:6px;"><strong>貸出用送信機:</strong> <span class="tx-badge">${state.currentRental.rentalTxId||'未選択'}</span></div>
+        <div><strong>預かり病棟送信機:</strong> <span class="tx-badge">${getWardTxId(state.currentRental.wardKey,state.currentRental.monitorId,state.currentRental.channel)}</span></div>
+      </div>
+      <div style="background:#fef3c7;padding:14px;border-radius:8px;margin-bottom:14px;">
+        <p style="font-weight:700;margin-bottom:10px;">⚠️ 必ず以下の手順で作業してください</p>
+        <ol style="margin-left:20px;line-height:1.9;font-size:13px;">
+          <li>下のボタンでチャンネル変更アプリを起動</li>
+          <li>貸出用送信機 (${state.currentRental.rentalTxId||'—'}) をチャンネル ${state.currentRental.channel} に設定</li>
+          <li>病棟の送信機を預かる</li>
+        </ol>
+      </div>
+      <button class="btn btn-success" style="width:100%;margin-bottom:10px;" onclick="launchChannelApp()">🔧 チャンネル変更アプリを起動</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-gray" style="flex:1;" onclick="state.rentalStep=2;render()">戻る</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="nextRentalStep()">作業完了</button>
+      </div>`:''}
+    ${state.rentalStep===4?`
+      <div class="info-box"><h4 style="font-weight:700;margin-bottom:10px;">貸出内容確認</h4>
+        <div style="line-height:2;font-size:13px;">
+          <div><strong>病棟:</strong> ${wardsConfig[state.currentRental.wardKey].name}</div>
+          <div><strong>チャンネル:</strong> ${state.currentRental.channel}</div>
+          <div><strong>貸出機器:</strong> ${state.currentRental.deviceId}</div>
+          <div><strong>貸出用送信機:</strong> <span class="tx-badge">${state.currentRental.rentalTxId||'—'}</span></div>
+          <div><strong>対応者:</strong> ${state.currentRental.staffName}</div>
+          <div><strong>預かり送信機:</strong> <span class="tx-badge">${state.currentRental.transmitterId}</span></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-gray" style="flex:1;" onclick="state.rentalStep=3;render()">戻る</button>
+        <button class="btn btn-success" style="flex:1;" onclick="confirmRental()">✓ 貸出確定</button>
+      </div>`:''}
+  </div></div>`;}
+
+function renderReturnModal(){
+  const ward=wardsConfig[state.currentRental.wardKey];
+  return`<div class="modal"><div class="modal-content">
+    <div class="modal-header"><h3 class="modal-title">返却処理</h3><button class="btn btn-gray" onclick="state.showModal=false;render()">✕</button></div>
+    <div class="info-box">
+      <div style="margin-bottom:6px;"><strong>機器:</strong> ${state.currentRental.deviceId}</div>
+      <div style="margin-bottom:6px;"><strong>病棟:</strong> ${ward.name}</div>
+      <div style="margin-bottom:6px;"><strong>チャンネル:</strong> ${state.currentRental.channel}</div>
+      ${state.currentRental.rentalTxId?`<div style="margin-bottom:6px;"><strong>貸出用送信機:</strong> <span class="tx-badge">${state.currentRental.rentalTxId}</span></div>`:''}
+      <div><strong>預かり送信機:</strong> <span class="tx-badge">${state.currentRental.transmitterId}</span></div>
+    </div>
+    <div style="background:#fef3c7;padding:14px;border-radius:8px;margin-bottom:14px;">
+      <p style="font-weight:700;margin-bottom:8px;">⚠️ 返却時の確認事項</p>
+      <ul style="margin-left:20px;line-height:1.9;font-size:13px;">
+        <li>貸出機器 (${state.currentRental.deviceId}) を回収</li>
+        <li>預かっていた送信機 (${state.currentRental.transmitterId}) を病棟に返却</li>
+        ${state.currentRental.rentalTxId?`<li>貸出用送信機 (${state.currentRental.rentalTxId}) を回収</li>`:''}
+      </ul>
+    </div>
+    <div class="form-group"><label class="form-label">返却者</label>
+      <select class="form-select" id="return-staff">
+        <option value="">選択してください</option>
+        ${state.staffList.map(s=>`<option value="${s}">${s}</option>`).join('')}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn btn-gray" style="flex:1;" onclick="state.showModal=false;render()">キャンセル</button>
+      <button class="btn btn-success" style="flex:1;" onclick="confirmReturn()">✓ 返却完了</button>
+    </div>
+  </div></div>`;}
+
+window.addEventListener('load',()=>{loadData();render();renderEmergencyPopup();});
+</script>
+</body>
+</html>
